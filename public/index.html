@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Weather Ledger</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #17243b;
+        background: #f5f7fb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        background:
+          radial-gradient(ellipse at 80% -20%, #d9eaff 0, transparent 38rem),
+          #f5f7fb;
+      }
+
+      main {
+        width: min(1120px, calc(100% - 40px));
+        margin: 0 auto;
+        padding: 48px 0 64px;
+      }
+
+      header { margin-bottom: 30px; }
+
+      .eyebrow {
+        color: #4968d4;
+        font-size: .75rem;
+        font-weight: 800;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 8px 0;
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        letter-spacing: -.055em;
+      }
+
+      header p, .muted { color: #68758a; }
+
+      .panel {
+        margin-top: 20px;
+        padding: 24px;
+        border: 1px solid #e6ebf3;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 32px rgb(23 36 59 / 5%);
+      }
+
+      .refresh-form {
+        display: flex;
+        gap: 12px;
+        max-width: 650px;
+      }
+
+      input, button {
+        min-height: 48px;
+        border-radius: 10px;
+        font: inherit;
+      }
+
+      input {
+        flex: 1;
+        min-width: 0;
+        padding: 0 14px;
+        border: 1px solid #d5ddeb;
+        outline: none;
+      }
+
+      input:focus {
+        border-color: #4968d4;
+        box-shadow: 0 0 0 3px rgb(73 104 212 / 13%);
+      }
+
+      button {
+        padding: 0 18px;
+        border: 0;
+        background: #3156cb;
+        color: white;
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      button:hover { background: #2446b1; }
+      button:disabled { cursor: wait; opacity: .65; }
+
+      #status {
+        min-height: 1.4em;
+        margin: 12px 0 0;
+        color: #68758a;
+        font-size: .9rem;
+      }
+
+      #status.error { color: #b42318; }
+      #status.success { color: #18794e; }
+
+      h2 {
+        margin: 0 0 18px;
+        font-size: 1.1rem;
+        letter-spacing: -.02em;
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 14px;
+      }
+
+      .summary-card {
+        padding: 18px;
+        border: 1px solid #e6ebf3;
+        border-radius: 14px;
+        background: #fbfcfe;
+      }
+
+      .summary-card h3 {
+        margin: 0 0 14px;
+        font-size: 1rem;
+      }
+
+      .latest-temp {
+        display: block;
+        margin-bottom: 12px;
+        color: #3156cb;
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: -.06em;
+      }
+
+      .summary-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        color: #68758a;
+        font-size: .82rem;
+      }
+
+      .chart-wrap { height: 310px; }
+      .table-wrap { overflow-x: auto; }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      th, td {
+        padding: 13px 12px;
+        border-bottom: 1px solid #edf0f5;
+        font-size: .88rem;
+      }
+
+      th {
+        color: #68758a;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .07em;
+        text-transform: uppercase;
+      }
+
+      td:first-child { font-weight: 700; }
+      .empty-row { color: #68758a; text-align: center; }
+
+      @media (max-width: 600px) {
+        main { width: min(100% - 24px, 1120px); padding-top: 30px; }
+        .panel { padding: 18px; }
+        .refresh-form { flex-direction: column; }
+        .refresh-form button { width: 100%; }
+        .chart-wrap { height: 260px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="eyebrow">Weather tracker</div>
+        <h1>Weather Ledger</h1>
+        <p>Live conditions and a history of the cities you follow.</p>
+      </header>
+
+      <section class="panel" aria-labelledby="refresh-heading">
+        <h2 id="refresh-heading">Add a city observation</h2>
+        <form class="refresh-form" id="refresh-form">
+          <label for="city" hidden>City name</label>
+          <input id="city" name="city" placeholder="Enter a city, e.g. Pune" required>
+          <button id="refresh-button" type="submit">Add / Refresh</button>
+        </form>
+        <p id="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">City summaries</h2>
+        <div id="summary" class="summary-grid">
+          <p class="muted">Loading summaries…</p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="chart-heading">
+        <h2 id="chart-heading">Temperature history</h2>
+        <div class="chart-wrap">
+          <canvas id="temperature-chart" aria-label="Recent temperatures in degrees Celsius" role="img"></canvas>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="logs-heading">
+        <h2 id="logs-heading">Recent observations</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>City</th>
+                <th>Temperature</th>
+                <th>Condition</th>
+                <th>Humidity</th>
+                <th>Wind</th>
+                <th>Logged at</th>
+              </tr>
+            </thead>
+            <tbody id="logs">
+              <tr><td class="empty-row" colspan="6">Loading observations…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const status = document.querySelector('#status');
+      const refreshButton = document.querySelector('#refresh-button');
+      let temperatureChart;
+
+      // Format a SQLite timestamp for display.
+      function formatDate(value) {
+        return new Date(`${value.replace(' ', 'T')}Z`).toLocaleString();
+      }
+
+      // Create a text-only table cell to avoid interpreting API values as HTML.
+      function appendCell(row, value) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+
+      // Render recent logs and update the temperature chart.
+      function renderLogs(logs) {
+        const body = document.querySelector('#logs');
+        body.replaceChildren();
+
+        if (logs.length === 0) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.className = 'empty-row';
+          cell.colSpan = 6;
+          cell.textContent = 'No observations logged yet.';
+          row.append(cell);
+          body.append(row);
+          if (temperatureChart) temperatureChart.destroy();
+          temperatureChart = undefined;
+          return;
+        }
+
+        for (const log of logs) {
+          const row = document.createElement('tr');
+          appendCell(row, `${log.city}${log.country ? `, ${log.country}` : ''}`);
+          appendCell(row, `${Number(log.temperature_c).toFixed(1)} °C`);
+          appendCell(row, log.condition);
+          appendCell(row, `${log.humidity}%`);
+          appendCell(row, `${Number(log.wind_kmh).toFixed(1)} km/h`);
+          appendCell(row, formatDate(log.created_at));
+          body.append(row);
+        }
+
+        if (typeof Chart === 'undefined') {
+          status.textContent = 'Chart.js did not load; observations and summaries are still available.';
+          status.className = 'error';
+          return;
+        }
+
+        const orderedLogs = [...logs].reverse();
+        const labels = orderedLogs.map((log) => `${log.city} · ${formatDate(log.created_at)}`);
+        const colors = ['#3156cb', '#e07b39', '#169b78', '#9b59b6', '#d64b66'];
+        const data = {
+          labels,
+          datasets: [{
+            label: 'Temperature (°C)',
+            data: orderedLogs.map((log) => Number(log.temperature_c)),
+            borderColor: '#3156cb',
+            backgroundColor: 'rgb(49 86 203 / 13%)',
+            pointBackgroundColor: orderedLogs.map((_, index) => colors[index % colors.length]),
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            borderWidth: 2,
+            tension: .28,
+            fill: true,
+          }],
+        };
+        if (temperatureChart) temperatureChart.destroy();
+        temperatureChart = new Chart(document.querySelector('#temperature-chart'), {
+          type: 'line',
+          data,
+          options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: {
+                ticks: { maxTicksLimit: 6, maxRotation: 0 },
+                grid: { display: false },
+              },
+              y: {
+                title: { display: true, text: '°C' },
+                grid: { color: '#edf0f5' },
+              },
+            },
+          },
+        });
+      }
+
+      // Render a summary card for each city.
+      function renderSummary(summary) {
+        const container = document.querySelector('#summary');
+        container.replaceChildren();
+
+        if (summary.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'muted';
+          empty.textContent = 'No city summaries yet.';
+          container.append(empty);
+          return;
+        }
+
+        for (const city of summary) {
+          const card = document.createElement('article');
+          card.className = 'summary-card';
+          const heading = document.createElement('h3');
+          heading.textContent = city.city;
+          const latest = document.createElement('span');
+          latest.className = 'latest-temp';
+          latest.textContent = `${Number(city.latest_temperature_c).toFixed(1)} °C`;
+          const metadata = document.createElement('div');
+          metadata.className = 'summary-meta';
+          const average = document.createElement('span');
+          average.textContent = `Avg ${Number(city.average_temperature_c).toFixed(1)} °C`;
+          const count = document.createElement('span');
+          count.textContent = `${city.log_count} logs`;
+          metadata.append(average, count);
+          card.append(heading, latest, metadata);
+          container.append(card);
+        }
+      }
+
+      // Load logs and per-city summaries from the dashboard API.
+      async function loadDashboard() {
+        const [logsResponse, summaryResponse] = await Promise.all([
+          fetch('/api/logs'),
+          fetch('/api/summary'),
+        ]);
+        if (!logsResponse.ok || !summaryResponse.ok) {
+          throw new Error('Could not load dashboard data. Try refreshing the page.');
+        }
+
+        const [{ logs }, { summary }] = await Promise.all([
+          logsResponse.json(),
+          summaryResponse.json(),
+        ]);
+        renderLogs(logs);
+        renderSummary(summary);
+      }
+
+      // Fetch and save a city's current weather, then refresh dashboard views.
+      async function refreshCity(city) {
+        const response = await fetch(`/api/refresh?city=${encodeURIComponent(city)}`, {
+          method: 'POST',
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error ?? 'Could not refresh this city.');
+        }
+
+        await loadDashboard();
+        return result.message;
+      }
+
+      document.querySelector('#refresh-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        status.textContent = '';
+        status.className = '';
+        refreshButton.disabled = true;
+
+        try {
+          status.textContent = await refreshCity(document.querySelector('#city').value.trim());
+        } catch (error) {
+          status.textContent = error instanceof Error ? error.message : 'Unexpected error.';
+          status.className = 'error';
+        } finally {
+          refreshButton.disabled = false;
+        }
+      });
+
+      loadDashboard().catch((error) => {
+        status.textContent = error instanceof Error ? error.message : 'Could not load dashboard.';
+        status.className = 'error';
+      });
+    </script>
+  </body>
+</html>

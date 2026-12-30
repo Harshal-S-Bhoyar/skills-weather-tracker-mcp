@@ -79,3 +79,16 @@ npm run add -- "London"
 npm run list -- --limit 5
 npm run stats -- "London"
 ```
+
+### Web dashboard
+
+Start the dashboard at <http://localhost:3000>:
+
+```sh
+npm start
+```
+
+The dashboard lists recent observations, per-city summaries, and a
+temperature-history chart. Enter a city and select **Add / Refresh** to fetch
+and save its current conditions. The JSON endpoints are `GET /api/logs`,
+`GET /api/summary`, and `POST /api/refresh?city=NAME`.
