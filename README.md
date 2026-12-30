@@ -54,28 +54,3 @@ You ──prompt──▶ Copilot Agent Mode
 ---
 
 © 2026 • [MIT License](LICENSE)
-
-## Weather tracker CLI
-
-The CLI stores observations in the root `weather.db`, using the schema in
-`db/schema.sql`. It geocodes cities and fetches current conditions from
-Open-Meteo. Since `weather.db` is ignored by Git, initialize it from
-`db/schema.sql` before the first run:
-
-```sh
-sqlite3 weather.db < db/schema.sql
-npm install
-node src/cli.js add "London"
-node src/cli.js add "Tokyo"
-node src/cli.js list
-node src/cli.js list --limit 5
-node src/cli.js stats "London"
-```
-
-Equivalent npm scripts are available:
-
-```sh
-npm run add -- "London"
-npm run list -- --limit 5
-npm run stats -- "London"
-```
