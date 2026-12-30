@@ -1,6 +1,6 @@
-# Weather database verification
+# `weather_logs` verification
 
-Verified with the SQLite MCP server on 2026-12-30.
+Verified the `weather_logs` table with the SQLite MCP server on 2026-12-30.
 
 ## City totals
 
